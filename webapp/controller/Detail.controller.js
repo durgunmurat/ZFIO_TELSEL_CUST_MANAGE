@@ -321,8 +321,11 @@ sap.ui.define(
                 oSelection.setProperty("/OPMusSip", "Müşteri Sip.");
                 oSelection.setProperty("/Panel6", true);
               }
+              // PU-20338
               if (oData.SevkiyatVisible === true) {
                 oSelection.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+              } else {
+                oSelection.setProperty("/OPSevkText", "Kanal");
               }
               try {
                 var button = sap.ui.getCore().byId(that.createId("idRBMus"));
@@ -348,8 +351,11 @@ sap.ui.define(
                 "/SevkiyatVisible",
                 !!oData.SevkiyatVisible,
               );
+              // PU-20338
               if (oData.SevkiyatVisible === true) {
                 oSelection.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+              } else {
+                oSelection.setProperty("/OPSevkText", "Kanal");
               }
               try {
                 var btn = sap.ui.getCore().byId(that.createId("idRBMus"));
@@ -1052,11 +1058,16 @@ sap.ui.define(
               set("/VadeGun", cariData.VadeGun || 0);
               set("/KanalMudur", cariData.KanalMudur);
               set("/Operasyon", cariData.Operasyon);
-              set("/Organizasyon", cariData.Organizasyon);
+              // PU-20338
+              // set("/Organizasyon", cariData.Organizasyon);
               set("/OperasyonMudur", cariData.OperasyonMudur);
-              set("/OrganizasyonMudur", cariData.OrganizasyonMudur);
+              // PU-20338
+              // set("/OrganizasyonMudur", cariData.OrganizasyonMudur);
               set("/BolgeMudur", cariData.BolgeMudur);
               set("/Plasiyer", cariData.Plasiyer);
+              // PU-20338
+              set("/Telsel", cariData.Telsel);
+              set("/MusteriKanal", cariData.MusteriKanal);
               set("/Ed", cariData.Ed);
               if (!cariData.Ed) {
                 oSelection.setProperty("/EdVisible", false);
@@ -1130,8 +1141,11 @@ sap.ui.define(
               oSelection.setProperty("/OPVisible", true);
               oSelection.setProperty("/Panel6", true);
             }
+            // PU-20338
             if (oSelection.oData && oSelection.oData.SevkiyatVisible === true) {
               oSelection.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+            } else {
+              oSelection.setProperty("/OPSevkText", "Kanal");
             }
 
             // default delivery date calculation
@@ -1240,8 +1254,11 @@ sap.ui.define(
                 "/SevkiyatVisible",
                 !!oData.SevkiyatVisible,
               );
+              // PU-20338
               if (oData.SevkiyatVisible === true) {
                 oSelection.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+              } else {
+                oSelection.setProperty("/OPSevkText", "Kanal");
               }
               try {
                 var button = sap.ui.getCore().byId(that.createId("idRBMus"));
@@ -1266,8 +1283,11 @@ sap.ui.define(
                 "/SevkiyatVisible",
                 !!oData.SevkiyatVisible,
               );
+              // PU-20338
               if (oData.SevkiyatVisible === true) {
                 oSelection.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+              } else {
+                oSelection.setProperty("/OPSevkText", "Kanal");
               }
               try {
                 var btn = sap.ui.getCore().byId(that.createId("idRBMus"));
@@ -1446,6 +1466,9 @@ sap.ui.define(
           Ed: "",
           EdVisible: true,
           Plasiyer: "",
+          // PU-20338
+          Telsel: "",
+          MusteriKanal: "",
           OrderDelete: false,
           UrunGrp: "",
           UrunGrpTxt: "",
@@ -1921,7 +1944,9 @@ sap.ui.define(
           readPromise(
             "/CariSet('" + cari + "')",
             null,
-            "ToplamBakiye,VadeBorc,VadeGun,Email,Telefon,Kanal,Operasyon,Organizasyon,KanalMudur,OperasyonMudur,OrganizasyonMudur,BolgeMudur,Plasiyer,Ed,NumberOfDays",
+            // PU-20338
+            // "ToplamBakiye,VadeBorc,VadeGun,Email,Telefon,Kanal,Operasyon,Organizasyon,KanalMudur,OperasyonMudur,OrganizasyonMudur,BolgeMudur,Plasiyer,Ed,NumberOfDays",
+            "ToplamBakiye,VadeBorc,VadeGun,Email,Telefon,Kanal,Operasyon,Organizasyon,KanalMudur,OperasyonMudur,OrganizasyonMudur,BolgeMudur,Plasiyer,Telsel,MusteriKanal,Ed,NumberOfDays",
           ),
         ])
           .then(function (results) {
@@ -2017,15 +2042,20 @@ sap.ui.define(
               l.setProperty("/Telefon", cariData.Telefon || "");
               l.setProperty("/Kanal", cariData.Kanal || "");
               l.setProperty("/Operasyon", cariData.Operasyon || "");
-              l.setProperty("/Organizasyon", cariData.Organizasyon || "");
+              // PU-20338
+              // l.setProperty("/Organizasyon", cariData.Organizasyon || "");
               l.setProperty("/KanalMudur", cariData.KanalMudur || "");
               l.setProperty("/OperasyonMudur", cariData.OperasyonMudur || "");
-              l.setProperty(
-                "/OrganizasyonMudur",
-                cariData.OrganizasyonMudur || "",
-              );
+              // PU-20338
+              // l.setProperty(
+              //   "/OrganizasyonMudur",
+              //   cariData.OrganizasyonMudur || "",
+              // );
               l.setProperty("/BolgeMudur", cariData.BolgeMudur || "");
               l.setProperty("/Plasiyer", cariData.Plasiyer || "");
+              // PU-20338
+              l.setProperty("/Telsel", cariData.Telsel || "");
+              l.setProperty("/MusteriKanal", cariData.MusteriKanal || "");
               l.setProperty("/Ed", cariData.Ed || "");
               if (!cariData.Ed) {
                 l.setProperty("/EdVisible", false);
@@ -2073,8 +2103,11 @@ sap.ui.define(
               l.setProperty("/OPVisible", true);
               l.setProperty("/Panel6", true);
             }
+            // PU-20338
             if (l.oData && l.oData.SevkiyatVisible === true) {
               l.setProperty("/OPSevkText", "Dist.Sevk.Günleri");
+            } else {
+              l.setProperty("/OPSevkText", "Kanal");
             }
 
             if (openOrder !== "Yeni Sip." && openOrder !== "") {

@@ -335,6 +335,12 @@
                                 </CustomListItem>
                             </items>
                         </List>
+                        <!-- PU-20338 -->
+                        <Text
+                            id="_idTxt_MusteriKanal"
+                            text="{selectionModel>/MusteriKanal}"
+                            visible="{= !${selectionModel>/SevkiyatVisible} }"
+                        />
                     </f:content>
                 </f:SimpleForm>
             </Panel>
@@ -935,7 +941,8 @@
                                     </FlexBox>
                                 </CustomListItem>
 
-                                <CustomListItem id="_idCLI8">
+                                <!-- PU-20338 -->
+                                <!-- <CustomListItem id="_idCLI8">
                                     <FlexBox id="_IDGenFlexBox9">
                                         <VBox id="_IDGenVBox18">
                                             <HBox id="_IDGenHBox15">
@@ -954,9 +961,10 @@
                                             </HBox>
                                         </VBox>
                                     </FlexBox>
-                                </CustomListItem>
+                                </CustomListItem> -->
 
-                                <CustomListItem id="_idCLI8_1">
+                                <!-- PU-20338 -->
+                                <!-- <CustomListItem id="_idCLI8_1">
                                     <FlexBox id="_IDGenFlexBox9_1">
                                         <VBox id="_IDGenVBox18_1">
                                             <HBox id="_IDGenHBox15_1">
@@ -975,7 +983,7 @@
                                             </HBox>
                                         </VBox>
                                     </FlexBox>
-                                </CustomListItem>
+                                </CustomListItem> -->
 
                                 <CustomListItem id="_idCLI8_2">
                                     <FlexBox id="_IDGenFlexBox9_2">
@@ -1040,6 +1048,27 @@
                                                 <Text
                                                     id="_idTxt12"
                                                     text="{selectionModel>/Plasiyer}"
+                                                />
+                                            </HBox>
+                                        </VBox>
+                                    </FlexBox>
+                                </CustomListItem>
+                                <!-- PU-20338 -->
+                                <CustomListItem id="_idCLI_Telsel">
+                                    <FlexBox id="_IDGenFlexBox_Telsel">
+                                        <VBox id="_IDGenVBox_TelselLabel">
+                                            <HBox id="_IDGenHBox_TelselLabel">
+                                                <Label
+                                                    id="_idLbl_Telsel"
+                                                    text="Telsel :"
+                                                />
+                                            </HBox>
+                                        </VBox>
+                                        <VBox id="_IDGenVBox_TelselText">
+                                            <HBox id="_IDGenHBox_TelselText">
+                                                <Text
+                                                    id="_idTxt_Telsel"
+                                                    text="{selectionModel>/Telsel}"
                                                 />
                                             </HBox>
                                         </VBox>

@@ -44,7 +44,16 @@
                     <Input id="VHId4" value="{selectionModel>/VHEmail}" width="200px" />
                     <Label id="VHId5" text="Telefon" />
                     <Input id="VHId6" value="{selectionModel>/VHTelefon}" width="200px" maxLength="10"/>
-                    
+                    <!-- Yeni tasarım: iletişim tercihi -->
+                    <Label id="VHIdTercihLbl" text="İletişim Tercihi" />
+                    <Select id="VHIdTercih" selectedKey="{selectionModel>/VHTercih}" width="200px">
+                        <core:Item id="VHIdTercihT" key="T" text="Telefon" />
+                        <core:Item id="VHIdTercihM" key="M" text="Mail" />
+                        <core:Item id="VHIdTercihB" key="B" text="Mail ve Telefon" />
+                    </Select>
+                    <Label id="VHIdTercihInfoLbl" text="" />
+                    <Text id="VHIdTercihInfo" class="smallLabel" text="Birincil muhatap, İşlem penceresindeki Favori seçeneğiyle belirlenir." />
+
                 </f:content>
                 <f:layoutData>
                     <FlexItemData id="_IDGenFlexItemDataVH1" shrinkFactor="0"

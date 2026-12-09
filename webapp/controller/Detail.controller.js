@@ -62,9 +62,22 @@ sap.ui.define(
         oTable.addEventDelegate({
           onpaste: this.onClipboardPaste.bind(this),
         });
+        this._initUrunListesiEtkilesim();
 
         this.onSetSelectionModel();
         this.onSetDetailModel();
+
+        // Yeni tasarım: müşteri notları ve not türleri
+        this.getView().setModel(
+          new sap.ui.model.json.JSONModel({ Turu: "00", Taslak: "", Map: {} }),
+          "MusteriNot",
+        );
+        this.getView().setModel(
+          new sap.ui.model.json.JSONModel({
+            results: [{ key: "00", text: "Müşteri Genel" }],
+          }),
+          "NotTuruList",
+        );
 
         var complete_url = window.location.href;
 
@@ -184,6 +197,22 @@ sap.ui.define(
             if (oData.results && oData.results.length > 0) {
               jsonData.setData(oData);
               that.getView().setModel(jsonData, "UrunGrpList");
+              // Yeni tasarım: not türleri = Müşteri Genel ('00') + ürün kategorileri
+              that
+                .getView()
+                .getModel("NotTuruList")
+                .setProperty(
+                  "/results",
+                  [{ key: "00", text: "Müşteri Genel" }].concat(
+                    oData.results
+                      .filter(function (g) {
+                        return g.UrunGrp && g.UrunGrp !== "00";
+                      })
+                      .map(function (g) {
+                        return { key: g.UrunGrp, text: g.UrunGrpTxt };
+                      }),
+                  ),
+                );
             } else {
               jsonData.setData([]);
               that.getView().setModel(jsonData, "UrunGrpList");
@@ -255,6 +284,14 @@ sap.ui.define(
         // Clean up any event delegates
         if (this.getView()) {
           this.getView().removeEventDelegate(this._eventDelegate);
+        }
+
+        // Ürün listesi hover/odak dinleyicileri ve hover kutusu
+        jQuery(document).off(".telselUrun");
+        clearTimeout(this._iHoverTimer);
+        if (this._oHoverDom) {
+          this._oHoverDom.remove();
+          this._oHoverDom = null;
         }
 
         // Destroy models that were created in this controller
@@ -1068,11 +1105,17 @@ sap.ui.define(
               // PU-20338
               set("/Telsel", cariData.Telsel);
               set("/MusteriKanal", cariData.MusteriKanal);
+              // Yeni tasarım: müşteri düzeyi iletişim tercihi
+              set("/CariTercih", cariData.IletisimTercih);
+              set("/CariTercihKayitli", cariData.IletisimTercih);
               set("/Ed", cariData.Ed);
               if (!cariData.Ed) {
                 oSelection.setProperty("/EdVisible", false);
               }
             }
+            // Yeni tasarım: müşteri notları
+            // (mail alıcısı iletişim listesi yenilenince onIletisimUpdateFinished'de belirlenir)
+            that._loadMusteriNotlari(cari);
 
             // refresh bindings filtered by customer
             try {
@@ -1469,6 +1512,10 @@ sap.ui.define(
           // PU-20338
           Telsel: "",
           MusteriKanal: "",
+          // Yeni tasarım: iletişim tercihi (T / M / B)
+          CariTercih: "",
+          CariTercihKayitli: "",
+          VHTercih: "T",
           OrderDelete: false,
           UrunGrp: "",
           UrunGrpTxt: "",
@@ -3702,24 +3749,19 @@ sap.ui.define(
         var mail = sap.ui.getCore().byId("VHId4").getValue();
         var telefon = sap.ui.getCore().byId("VHId6").getValue();
 
-        var mailregex = /^\w+[\w-+\.]*\@\w+([-\.]\w+)*\.[a-zA-Z]{2,}$/;
+        // Yeni tasarım: doğrulama iletişim tercihine göre
+        var tercih = l.getProperty("/VHTercih") || "T";
+        var sHata = this._validateKisi(ad, mail, telefon, tercih);
 
-        if (ad == "") {
-          var i = "Ad soyad giriniz";
-          sap.m.MessageToast.show(i);
+        if (sHata) {
+          sap.m.MessageToast.show(sHata);
           sap.ui.core.BusyIndicator.hide(0);
-        } else if (telefon == "") {
-          i = "Telefon giriniz";
-          sap.m.MessageToast.show(i);
-          sap.ui.core.BusyIndicator.hide(0);
-        } else if (telefon.length < 10) {
-          alert("Geçerli Numara Giriniz!");
-          return false;
         } else {
           data.Query = this.selectionModel.oData.Query;
           data.Name = ad;
           data.Email = mail;
           data.Telefon = telefon;
+          data.Tercih = tercih;
 
           // visiting hours -start-
           data.MOAB1 = sap.ui.getCore().byId("VHId7").getValue();
@@ -3772,15 +3814,10 @@ sap.ui.define(
               that._valueHelpDialogVisiting.close();
             },
             error: function (err) {
-              var errorObj1 = JSON.parse(err.responseText);
-              sap.m.MessageBox.error(
-                errorObj1.error.innererror.errordetails[0].message,
-                {
-                  title: "HATA",
-                  //id: "messageBoxId2",
-                  contentWidth: "100px",
-                },
-              );
+              sap.m.MessageBox.error(that._getErrorMessage(err), {
+                title: "HATA",
+                contentWidth: "100px",
+              });
             },
           });
         }
@@ -3817,6 +3854,18 @@ sap.ui.define(
 
       closeKisiEkle: function () {
         this._valueHelpDialogKisi.close();
+      },
+
+      /**
+       * Kişi Ekle dialogu her açılışta boş form ile gelsin: kapanınca
+       * yalnızca bu dialog yok edilir (eskiden onExit çağrılıyordu ve
+       * SiparisList vb. modelleri de siliyordu).
+       */
+      onKisiDialogAfterClose: function () {
+        if (this._valueHelpDialogKisi) {
+          this._valueHelpDialogKisi.destroy();
+          this._valueHelpDialogKisi = null;
+        }
       },
 
       onKisiSil: function (oEvent) {
@@ -3928,19 +3977,14 @@ sap.ui.define(
         var mail = sap.ui.getCore().byId("idMail").getValue();
         var telefon = sap.ui.getCore().byId("idTelefon").getValue();
         var not = sap.ui.getCore().byId("idKisiNot").getValue();
-        var mailregex = /^\w+[\w-+\.]*\@\w+([-\.]\w+)*\.[a-zA-Z]{2,}$/;
+        // Yeni tasarım: iletişim tercihi ve tercihe göre doğrulama
+        var oTercih = sap.ui.getCore().byId("idKisiTercih");
+        var tercih = (oTercih && oTercih.getSelectedKey()) || "T";
+        var sHata = this._validateKisi(ad, mail, telefon, tercih);
 
-        if (ad == "") {
-          var i = "Ad soyad giriniz";
-          sap.m.MessageToast.show(i);
+        if (sHata) {
+          sap.m.MessageToast.show(sHata);
           sap.ui.core.BusyIndicator.hide(0);
-        } else if (telefon == "" && mail == "") {
-          i = "Telefon veya Email'den En Az Biri Dolu Olmalıdır!";
-          sap.m.MessageToast.show(i);
-          sap.ui.core.BusyIndicator.hide(0);
-        } else if (telefon !== "" && telefon.length < 10) {
-          alert("Geçerli Numara Giriniz!");
-          return false;
         } else {
           data.idMusteri = idMusteri;
           data.Name = ad;
@@ -3948,6 +3992,7 @@ sap.ui.define(
           data.Telefon = telefon;
           data.KisiNot = not;
           data.Type = "I";
+          data.Tercih = tercih;
 
           oModel.create("/IletisimSet", data, {
             success: function (oData, oResponse) {
@@ -3968,15 +4013,10 @@ sap.ui.define(
               that._valueHelpDialogKisi.close();
             },
             error: function (err) {
-              var errorObj1 = JSON.parse(err.responseText);
-              sap.m.MessageBox.error(
-                errorObj1.error.innererror.errordetails[0].message,
-                {
-                  title: "HATA",
-                  // id: "messageBoxId2",
-                  contentWidth: "100px",
-                },
-              );
+              sap.m.MessageBox.error(that._getErrorMessage(err), {
+                title: "HATA",
+                contentWidth: "100px",
+              });
             },
           });
 
@@ -3984,6 +4024,7 @@ sap.ui.define(
           sap.ui.getCore().byId("idMail").setValue("");
           sap.ui.getCore().byId("idTelefon").setValue("");
           sap.ui.getCore().byId("idKisiNot").setValue("");
+          oTercih && oTercih.setSelectedKey("T");
         }
       },
 
@@ -4321,6 +4362,11 @@ sap.ui.define(
         var Telefon = oBindingContext.getProperty("Telefon");
         var Email = oBindingContext.getProperty("Email");
         var Name = oBindingContext.getProperty("Name");
+        // Yeni tasarım: tercih ve favori durumu
+        var Tercih =
+          oBindingContext.getProperty("Tercih") || (Telefon ? "T" : "M");
+        var bFavori = oBindingContext.getProperty("Fav") === "X";
+        var sFavAksiyon = bFavori ? "Favoriden Çıkar" : "Favori";
         var sicilId =
           this._sInitialAgentId ||
           l.getProperty("/InitialAgentId") ||
@@ -4341,11 +4387,13 @@ sap.ui.define(
         l.setProperty("/VHName", Name);
         l.setProperty("/VHEmail", Email);
         l.setProperty("/VHTelefon", Telefon);
+        l.setProperty("/VHTercih", Tercih);
 
         var data = {};
         data.idMusteri = idMusteri;
         data.Parnr = Parnr;
-        data.Type = "U";
+        // U = favori yap (diğer favori backend'de kaldırılır), R = favoriden çıkar
+        data.Type = bFavori ? "R" : "U";
         var that = this;
 
         var SAPoData = new sap.ui.model.odata.v2.ODataModel(
@@ -4385,6 +4433,9 @@ sap.ui.define(
             l.setProperty("/SAAB2", oData.SAAB2);
             l.setProperty("/SABI2", oData.SABI2);
             l.setProperty("/KisiNot", oData.KisiNot);
+            if (oData.Tercih) {
+              l.setProperty("/VHTercih", oData.Tercih);
+            }
 
             sap.ui.core.BusyIndicator.hide(0);
           },
@@ -4395,21 +4446,36 @@ sap.ui.define(
 
         sap.m.MessageBox.show("Lütfen işlem seçimi yapınız", {
           title: "İşlem",
-          actions: ["Arama Saatleri", "Favori", "Ara", "Not", "Çıkış"],
+          actions: ["Arama Saatleri", sFavAksiyon, "Ara", "Not", "Çıkış"],
           styleClass: "messageBoxError",
           onClose: function (e) {
             if (e === "Arama Saatleri") {
               that.openVisiting();
             } else if (e === "Not") {
               that.openKisiNot();
-            } else if (e === "Favori") {
+            } else if (e === sFavAksiyon) {
               var oModel = that.getView().getModel();
               oModel.create("/IletisimSet", data, {
                 success: function (oData, oResponse) {
                   sap.ui.core.BusyIndicator.hide(0);
+                  sap.m.MessageToast.show(
+                    bFavori
+                      ? Name + " favoriden çıkarıldı; birincil muhatap yok."
+                      : Name + " favori (birincil muhatap) olarak işaretlendi.",
+                  );
+                  that._refreshIletisim(idMusteri);
                 },
-                error: function (err) {},
+                error: function (err) {
+                  sap.m.MessageBox.error(that._getErrorMessage(err));
+                },
               });
+            } else if (e === "Ara" && !Telefon) {
+              sap.m.MessageBox.information(
+                Name +
+                  " için kayıtlı telefon numarası yok." +
+                  (Email ? "\nİletişim tercihi: Mail – " + Email : ""),
+                { title: "Arama" },
+              );
             } else if (e === "Ara") {
               var phoneNumber = Telefon;
               var CustomerNo = idMusteri;
@@ -4460,6 +4526,474 @@ sap.ui.define(
         });
 
         sap.ui.core.BusyIndicator.hide(0);
+      },
+
+      /* ================================================================
+       * Yeni tasarım: iletişim tercihi, favori, müşteri notları,
+       * ürün not baloncukları, kampanya tablosu, mail alıcısı
+       * ================================================================ */
+
+      _getErrorMessage: function (oError) {
+        try {
+          var o = JSON.parse(oError.responseText).error;
+          if (
+            o.innererror &&
+            o.innererror.errordetails &&
+            o.innererror.errordetails.length > 0 &&
+            o.innererror.errordetails[0].message
+          ) {
+            return o.innererror.errordetails[0].message;
+          }
+          return o.message.value;
+        } catch (e) {
+          return (oError && oError.message) || "Beklenmeyen bir hata oluştu.";
+        }
+      },
+
+      _getCari: function () {
+        var oInput = this.getView().byId("_idMusteri");
+        return (oInput && oInput.getValue()) || "";
+      },
+
+      /**
+       * Kişi formu doğrulaması (Kişi Ekle ve Arama Saatleri).
+       * Tercih telefon içeriyorsa 10 haneli telefon, mail içeriyorsa geçerli mail zorunlu.
+       * @returns {string} hata metni, geçerliyse ""
+       */
+      _validateKisi: function (sAd, sMail, sTelefon, sTercih) {
+        var sTelRakam = (sTelefon || "").replace(/\D/g, "");
+        var sMailTrim = (sMail || "").trim();
+        var bTelOk = /^\d{10}$/.test(sTelRakam);
+        var bMailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(sMailTrim);
+
+        if (!sAd || !sAd.trim()) {
+          return "Ad-Soyad giriniz.";
+        }
+        if (sTelRakam && !bTelOk) {
+          return "Telefon 10 haneli olmalıdır.";
+        }
+        if (sMailTrim && !bMailOk) {
+          return "Geçerli bir mail adresi giriniz.";
+        }
+        if ((sTercih === "T" || sTercih === "B") && !bTelOk) {
+          return "Tercih telefon içeriyor: telefon numarası giriniz.";
+        }
+        if ((sTercih === "M" || sTercih === "B") && !bMailOk) {
+          return "Tercih mail içeriyor: mail adresi giriniz.";
+        }
+        return "";
+      },
+
+      _refreshIletisim: function (sCari) {
+        var oList = this.byId("_IDGenList2");
+        var oBinding = oList && oList.getBinding("items");
+        if (!oBinding) return;
+        oBinding.filter(
+          new sap.ui.model.Filter(
+            [
+              new sap.ui.model.Filter(
+                "idMusteri",
+                sap.ui.model.FilterOperator.EQ,
+                sCari || this._getCari(),
+              ),
+            ],
+            true,
+          ),
+        );
+        oBinding.refresh();
+      },
+
+      // --- Müşteri düzeyi iletişim tercihi -----------------------------
+
+      onCariTercihSelect: function (oEvent) {
+        var iIndex = oEvent.getParameter("selectedIndex");
+        this.getModel("selectionModel").setProperty(
+          "/CariTercih",
+          iIndex === 0 ? "M" : "T",
+        );
+      },
+
+      onCariTercihKaydet: function () {
+        var that = this;
+        var oSelection = this.getModel("selectionModel");
+        var sTercih = oSelection.getProperty("/CariTercih");
+        var sCari = this._getCari();
+        if (!sCari || !sTercih) {
+          sap.m.MessageToast.show("İletişim tercihi seçiniz.");
+          return;
+        }
+        sap.ui.core.BusyIndicator.show(0);
+        this.getView()
+          .getModel()
+          .create(
+            "/IletisimTercihSet",
+            { idMusteri: sCari, Parnr: "", Tercih: sTercih },
+            {
+              success: function () {
+                sap.ui.core.BusyIndicator.hide();
+                oSelection.setProperty("/CariTercihKayitli", sTercih);
+                sap.m.MessageToast.show(
+                  "İletişim tercihi kaydedildi: " +
+                    (sTercih === "M" ? "Mail" : "Telefon") +
+                    ".",
+                );
+              },
+              error: function (oError) {
+                sap.ui.core.BusyIndicator.hide();
+                sap.m.MessageBox.error(that._getErrorMessage(oError));
+              },
+            },
+          );
+      },
+
+      // --- İletişim listesi / mail alıcısı -----------------------------
+
+      onIletisimUpdateFinished: function () {
+        this._applyMailAlicisi();
+      },
+
+      /**
+       * Ödeme linki ve teyit mailleri için alıcı:
+       * önce favori kişi, yoksa mail tercihi olan ilk kişi, o da yoksa cari mail.
+       */
+      _applyMailAlicisi: function () {
+        var oList = this.byId("_IDGenList2");
+        var oSelection = this.getModel("selectionModel");
+        if (!oList || !oSelection) return;
+
+        var aKisi = oList
+          .getItems()
+          .map(function (oItem) {
+            var oCtx = oItem.getBindingContext();
+            return oCtx ? oCtx.getObject() : null;
+          })
+          .filter(Boolean);
+
+        var aMailAday = aKisi.filter(function (k) {
+          return k.Email && k.Tercih !== "T";
+        });
+        var oMailKisi =
+          aMailAday.filter(function (k) {
+            return k.Fav === "X";
+          })[0] || aMailAday[0];
+
+        if (oMailKisi) {
+          oSelection.setProperty("/MailPaym", oMailKisi.Email);
+        } else if (oSelection.getProperty("/Email")) {
+          oSelection.setProperty("/MailPaym", oSelection.getProperty("/Email"));
+        }
+
+        var aTelAday = aKisi.filter(function (k) {
+          return k.Telefon && k.Tercih !== "M";
+        });
+        var oTelKisi =
+          aTelAday.filter(function (k) {
+            return k.Fav === "X";
+          })[0] || aTelAday[0];
+        if (oTelKisi) {
+          oSelection.setProperty("/TelPaym", oTelKisi.Telefon);
+        }
+      },
+
+      // --- Müşteri notları --------------------------------------------
+
+      _loadMusteriNotlari: function (sCari) {
+        var oNot = this.getView().getModel("MusteriNot");
+        oNot.setData({ Turu: "00", Taslak: "", Map: {} });
+        if (!sCari) return;
+
+        this.getView()
+          .getModel()
+          .read("/MusteriNotSet", {
+            filters: [
+              new sap.ui.model.Filter(
+                "idMusteri",
+                sap.ui.model.FilterOperator.EQ,
+                sCari,
+              ),
+            ],
+            success: function (oData) {
+              var oMap = {};
+              (oData.results || []).forEach(function (n) {
+                oMap[n.NotTuru] = {
+                  Metin: n.Metin,
+                  Aedat: n.Aedat,
+                  AenamTxt: n.AenamTxt || n.Aenam,
+                };
+              });
+              var sTuru = oNot.getProperty("/Turu") || "00";
+              oNot.setProperty("/Map", oMap);
+              oNot.setProperty("/Taslak", oMap[sTuru] ? oMap[sTuru].Metin : "");
+            },
+            error: function () {
+              // Notlar okunamazsa ekran çalışmaya devam eder
+            },
+          });
+      },
+
+      onNotTuruChange: function () {
+        var oNot = this.getView().getModel("MusteriNot");
+        var oKayit = oNot.getProperty("/Map")[oNot.getProperty("/Turu")];
+        oNot.setProperty("/Taslak", oKayit ? oKayit.Metin : "");
+      },
+
+      onMusteriNotKaydet: function () {
+        var that = this;
+        var oNot = this.getView().getModel("MusteriNot");
+        var sTuru = oNot.getProperty("/Turu");
+        var sMetin = oNot.getProperty("/Taslak") || "";
+        var sCari = this._getCari();
+        if (!sCari || !sTuru) return;
+
+        sap.ui.core.BusyIndicator.show(0);
+        this.getView()
+          .getModel()
+          .create(
+            "/MusteriNotSet",
+            { idMusteri: sCari, NotTuru: sTuru, Metin: sMetin },
+            {
+              success: function (oData) {
+                sap.ui.core.BusyIndicator.hide();
+                var oMap = Object.assign({}, oNot.getProperty("/Map"));
+                if (sMetin.trim()) {
+                  oMap[sTuru] = {
+                    Metin: sMetin,
+                    Aedat: oData.Aedat,
+                    AenamTxt: oData.AenamTxt || oData.Aenam,
+                  };
+                } else {
+                  delete oMap[sTuru];
+                  oNot.setProperty("/Taslak", "");
+                }
+                oNot.setProperty("/Map", oMap);
+                sap.m.MessageToast.show(
+                  sMetin.trim() ? "Not kaydedildi." : "Not silindi.",
+                );
+              },
+              error: function (oError) {
+                sap.ui.core.BusyIndicator.hide();
+                sap.m.MessageBox.error(that._getErrorMessage(oError));
+              },
+            },
+          );
+      },
+
+      _formatTarih: function (vDate) {
+        if (!vDate) return "";
+        var oDate = vDate instanceof Date ? vDate : new Date(vDate);
+        if (isNaN(oDate.getTime())) return "";
+        return sap.ui.core.format.DateFormat.getDateInstance({
+          pattern: "dd.MM.yyyy",
+          UTC: true,
+        }).format(oDate);
+      },
+
+      _getNotTuruText: function (sTuru) {
+        var aTuru =
+          this.getView().getModel("NotTuruList").getProperty("/results") || [];
+        var oTuru = aTuru.filter(function (t) {
+          return t.key === sTuru;
+        })[0];
+        return oTuru ? oTuru.text : sTuru;
+      },
+
+      formatNotBilgi: function (sTaslak, sTuru, oMap) {
+        var oKayit = (oMap || {})[sTuru];
+        var sKayitli = oKayit ? oKayit.Metin || "" : "";
+        if ((sTaslak || "") !== sKayitli) {
+          return "Kaydedilmemiş değişiklik var.";
+        }
+        if (oKayit) {
+          return (
+            "Son güncelleme: " +
+            this._formatTarih(oKayit.Aedat) +
+            " · " +
+            (oKayit.AenamTxt || "")
+          );
+        }
+        return "Bu başlıkta henüz not yok.";
+      },
+
+      formatNotluBasliklar: function (oMap) {
+        var that = this;
+        var aBaslik = Object.keys(oMap || {}).map(function (k) {
+          return that._getNotTuruText(k);
+        });
+        return "Notlu başlıklar: " + (aBaslik.join(", ") || "—");
+      },
+
+      /**
+       * Ürün Listesi baloncuğu: başlıktaki ikon '00' (Müşteri Genel),
+       * ürün satırları ürünün kategorisi (UrunGrp).
+       */
+      formatNotTooltip: function (sTuru, oMap, sTuruTxt) {
+        var oKayit = (oMap || {})[sTuru];
+        var bGenel = sTuru === "00";
+        if (!oKayit) {
+          return bGenel ? "Müşteri Genel notu girilmemiş." : null;
+        }
+        return (
+          (bGenel
+            ? "Müşteri Genel Notu"
+            : "Müşteri Notu – " + (sTuruTxt || this._getNotTuruText(sTuru))) +
+          "\n" +
+          oKayit.Metin +
+          "\nSon güncelleme: " +
+          this._formatTarih(oKayit.Aedat) +
+          " · " +
+          (oKayit.AenamTxt || "")
+        );
+      },
+
+      /** Ürün Listesi başlığındaki ikon: Müşteri Genel ('00') notu */
+      formatGenelNotTooltip: function (oMap) {
+        return this.formatNotTooltip("00", oMap, "");
+      },
+
+      // --- Ürün Listesi: hızlı not hover'ı, aktif satır, miktar seçimi ---
+
+      /** Doküman seviyesinde tek seferlik dinleyiciler; onExit'te kaldırılır. */
+      _initUrunListesiEtkilesim: function () {
+        var that = this;
+        var $doc = jQuery(document);
+        $doc.off(".telselUrun");
+        $doc.on("mouseover.telselUrun", function (e) {
+          that._onNotHover(e);
+        });
+        $doc.on("mouseout.telselUrun", function (e) {
+          if (!e.relatedTarget) that._hideNotHover(); // pencereden çıkış
+        });
+        $doc.on("mousedown.telselUrun wheel.telselUrun", function () {
+          that._hideNotHover();
+        });
+        $doc.on("focusin.telselUrun", function (e) {
+          that._onMengeFocus(e.target, true);
+        });
+        $doc.on("focusout.telselUrun", function (e) {
+          that._onMengeFocus(e.target, false);
+        });
+        // Tıklamayla odaklanınca mouseup seçimi bozmasın (Chrome/Edge)
+        $doc.on("mouseup.telselUrun", function (e) {
+          if (that._oMengeSecInput && that._oMengeSecInput === e.target) {
+            e.preventDefault();
+            that._oMengeSecInput = null;
+          }
+        });
+      },
+
+      /**
+       * Hover hedefi: "Ürün Listesi" panel başlığı → Müşteri Genel notu,
+       * ürün kodu/adı hücresi → ürün kategorisinin notu.
+       */
+      _getNotHoverHedef: function (oTarget) {
+        var oPanel = this.byId("_IDGenPanel2");
+        var oPanelDom = oPanel && oPanel.getDomRef();
+        if (!oTarget || !oTarget.closest || !oPanelDom || !oPanelDom.contains(oTarget)) {
+          return null;
+        }
+        var oMap = this.getView().getModel("MusteriNot").getProperty("/Map");
+
+        if (!oTarget.closest(".sapMPanelContent")) {
+          return { el: oPanelDom, text: this.formatGenelNotTooltip(oMap) };
+        }
+
+        var oCell = oTarget.closest("[id*='idMatnr'],[id*='idMaktx']");
+        var oRowDom = oCell && oCell.closest(".sapMLIB");
+        var oRow = oRowDom && sap.ui.getCore().byId(oRowDom.id);
+        var oCtx = oRow && oRow.getBindingContext("SiparisList");
+        if (!oCtx) return null;
+        return {
+          el: oCell,
+          text: this.formatNotTooltip(
+            oCtx.getProperty("UrunGrp"),
+            oMap,
+            oCtx.getProperty("UrunGrpTxt"),
+          ),
+        };
+      },
+
+      _onNotHover: function (oEvent) {
+        var oHedef = this._getNotHoverHedef(oEvent.target);
+        var oEl = oHedef && oHedef.text ? oHedef.el : null;
+        if (oEl === this._oHoverEl) return;
+
+        this._hideNotHover();
+        this._oHoverEl = oEl;
+        if (!oEl) return;
+
+        var x = oEvent.clientX;
+        var y = oEvent.clientY;
+        this._iHoverTimer = setTimeout(
+          function () {
+            this._showNotHover(oHedef.text, x, y);
+          }.bind(this),
+          120,
+        );
+      },
+
+      _showNotHover: function (sText, x, y) {
+        var oDiv = this._oHoverDom;
+        if (!oDiv) {
+          oDiv = document.createElement("div");
+          oDiv.className = "telselNotHover";
+          document.body.appendChild(oDiv);
+          this._oHoverDom = oDiv;
+        }
+        oDiv.textContent = sText;
+        oDiv.style.display = "block";
+
+        var iLeft = Math.min(x + 12, window.innerWidth - oDiv.offsetWidth - 8);
+        var iTop = y + 16;
+        if (iTop + oDiv.offsetHeight > window.innerHeight - 8) {
+          iTop = y - oDiv.offsetHeight - 8;
+        }
+        oDiv.style.left = Math.max(8, iLeft) + "px";
+        oDiv.style.top = Math.max(8, iTop) + "px";
+      },
+
+      _hideNotHover: function () {
+        clearTimeout(this._iHoverTimer);
+        this._oHoverEl = null;
+        if (this._oHoverDom) this._oHoverDom.style.display = "none";
+      },
+
+      /**
+       * Miktar inputu (idMenge / idMengeOP) odaklanınca: satırı vurgula ve
+       * mevcut değeri seç → yazılan değer eskisinin yerine geçer.
+       */
+      _onMengeFocus: function (oInput, bIn) {
+        if (!oInput || oInput.tagName !== "INPUT" || !oInput.closest) return;
+        var oTable = this.byId("lineItemsList");
+        var oTableDom = oTable && oTable.getDomRef();
+        if (!oTableDom || !oTableDom.contains(oInput)) return;
+        if (!oInput.closest("[id*='idMenge']")) return;
+
+        // Sınıfı kontrole ekle: miktar değişince satır yeniden çizilse de kalır
+        var oRowDom = oInput.closest(".sapMLIB");
+        var oRow = oRowDom && sap.ui.getCore().byId(oRowDom.id);
+        if (oRow) oRow.toggleStyleClass("telselAktifSatir", bIn);
+
+        if (bIn) {
+          this._oMengeSecInput = oInput;
+          setTimeout(function () {
+            if (document.activeElement === oInput) oInput.select();
+          }, 0);
+        } else if (this._oMengeSecInput === oInput) {
+          this._oMengeSecInput = null;
+        }
+      },
+
+      // --- Kampanya tablosu -------------------------------------------
+
+      formatUrunler: function (sUrunler) {
+        return sUrunler ? sUrunler.split("; ").join("\n") : "";
+      },
+
+      formatGecerlilik: function (vDatab, vDatbi) {
+        var sBas = this._formatTarih(vDatab);
+        var sBit = this._formatTarih(vDatbi);
+        if (!sBas && !sBit) return "";
+        return sBas + " – " + sBit;
       },
 
       onPressFiltreleriTemizle: function (e) {

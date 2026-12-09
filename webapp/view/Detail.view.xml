@@ -108,6 +108,22 @@
                                     class="smallLabel2"
                                 />
                             </RadioButtonGroup>
+                            <!-- Yeni tasarım: Kanal 4. sütundan buraya taşındı -->
+                            <VBox
+                                id="_IDGenVBox_Kanal"
+                                class="sapUiSmallMarginTop"
+                                visible="{= ${selectionModel>/MusteriVisible} &amp;&amp; !${selectionModel>/SevkiyatVisible} &amp;&amp; !!${selectionModel>/MusteriKanal} }"
+                            >
+                                <Title
+                                    id="_idTitle_Kanal"
+                                    text="Kanal"
+                                    level="H5"
+                                />
+                                <Text
+                                    id="_idTxt_MusteriKanal"
+                                    text="{selectionModel>/MusteriKanal}"
+                                />
+                            </VBox>
                         </VBox>
                         <core:Title
                             id="_IDGenTitle3"
@@ -272,6 +288,11 @@
                             id="_IDGenTitle1"
                             text="Sevkiyat Günleri"
                         />
+                        <!-- Yeni tasarım: sütunun tamamı tek VBox; SimpleForm kontrolleri yan yana dizmesin -->
+                        <VBox
+                            id="_IDGenVBox_SevkSutun"
+                            width="100%"
+                        >
                         <List
                             backgroundDesign="Transparent"
                             id="_IDGenList3"
@@ -301,10 +322,13 @@
                             </items>
                         </List>
 
-                        <core:Title
-                            id="_IDGenTitle6"
+                        <!-- Yeni tasarım: Dist. sevk günleri Sevkiyat Günleri sütununa alındı -->
+                        <Title
+                            id="_idLbl_DistSevk"
                             text="{selectionModel>/OPSevkText}"
-                            emphasized="true"
+                            level="H5"
+                            class="sapUiSmallMarginTop"
+                            visible="{selectionModel>/SevkiyatVisible}"
                         />
                         <List
                             visible="{selectionModel>/SevkiyatVisible}"
@@ -335,12 +359,116 @@
                                 </CustomListItem>
                             </items>
                         </List>
-                        <!-- PU-20338 -->
-                        <Text
-                            id="_idTxt_MusteriKanal"
-                            text="{selectionModel>/MusteriKanal}"
-                            visible="{= !${selectionModel>/SevkiyatVisible} }"
+                        <!-- Yeni tasarım: müşteri düzeyi iletişim tercihi -->
+                        <VBox
+                            id="_IDGenVBox_CariTercih"
+                            class="sapUiSmallMarginTop telselBolum"
+                            visible="{selectionModel>/UrunPanelVisible}"
+                        >
+                            <Title
+                                id="_idTitle_CariTercih"
+                                text="İletişim Tercihi"
+                                level="H5"
+                            />
+                            <HBox
+                                id="_idHBoxCariTercih"
+                                alignItems="Center"
+                                wrap="Wrap"
+                            >
+                                <RadioButtonGroup
+                                    id="_idRbgCariTercih"
+                                    columns="2"
+                                    selectedIndex="{= ${selectionModel>/CariTercih} === 'M' ? 0 : ${selectionModel>/CariTercih} === 'T' ? 1 : -1 }"
+                                    select="onCariTercihSelect"
+                                    enabled="{selectionModel>/AgEnabled}"
+                                >
+                                    <RadioButton
+                                        id="_idRbCariMail"
+                                        text="Mail"
+                                    />
+                                    <RadioButton
+                                        id="_idRbCariTel"
+                                        text="Telefon"
+                                    />
+                                </RadioButtonGroup>
+                                <Button
+                                    id="_idBtnCariTercihKaydet"
+                                    text="Kaydet"
+                                    type="Emphasized"
+                                    press="onCariTercihKaydet"
+                                    class="sapUiTinyMarginBegin"
+                                    enabled="{= ${selectionModel>/AgEnabled} &amp;&amp; ${selectionModel>/CariTercih} !== ${selectionModel>/CariTercihKayitli} }"
+                                />
+                            </HBox>
+                            <Text
+                                id="_idTxtCariTercihUyari"
+                                text="Kaydedilmemiş değişiklik var."
+                                class="smallLabel2 telselUyari"
+                                visible="{= ${selectionModel>/CariTercih} !== ${selectionModel>/CariTercihKayitli} }"
+                            />
+                        </VBox>
+                        </VBox>
+
+                        <!-- Yeni tasarım: Geri Bildirim (eski adı Notlar, Bilgiler panelinden taşındı).
+                             Tek VBox: SimpleForm içinde Label'dan sonraki kontroller yan yana dizilmesin -->
+                        <core:Title
+                            id="_IDGenTitle4"
+                            text="Geri Bildirim"
                         />
+                        <VBox
+                            id="_IDGenVBox_GeriBildirim"
+                            width="100%"
+                        >
+                            <Label
+                                id="_IDGenLabel9"
+                                text="Görüşülen Kişi"
+                                labelFor="_idCBoxPerson"
+                            />
+                            <ComboBox
+                                id="_idCBoxPerson"
+                                width="100%"
+                                enabled="{= ${selectionModel>/AgEnabled} }"
+                                items="{
+                                path: '/IletisimSet',
+                                sorter: { path: 'Parnr' }
+                            }"
+                            >
+                                <core:Item
+                                    id="_IDGenItem3"
+                                    key="{Parnr}"
+                                    text="{Name}"
+                                />
+                            </ComboBox>
+                            <TextArea
+                                id="_IDGenFeedInput1"
+                                value=""
+                                rows="2"
+                                growing="true"
+                                growingMaxLines="6"
+                                width="100%"
+                                placeholder="Not giriniz.."
+                                class="sapUiTinyMarginTop"
+                            />
+                            <HBox
+                                id="_idHBoxGeriBildirim"
+                                alignItems="Center"
+                                class="sapUiTinyMarginTop"
+                            >
+                                <Button
+                                    id="idBtn1"
+                                    text="Gönder"
+                                    press="onSendNote"
+                                    type="Accept"
+                                    enabled="{= ${selectionModel>/AgEnabled} }"
+                                />
+                                <Text
+                                    class="smallLabel2 sapUiSmallMarginBegin"
+                                    id="idLbl2"
+                                    visible="true"
+                                    text="Müşterinin kanal ve operasyon yöneticilerine mail gönderilecektir."
+                                />
+                            </HBox>
+                        </VBox>
                     </f:content>
                 </f:SimpleForm>
             </Panel>
@@ -375,7 +503,8 @@
                                     id="tableHeader"
                                     text="{worklistView>/worklistTableTitle}"
                                 />
-                                
+                                <!-- Yeni tasarım: Müşteri Genel notu, "Ürün Listesi" başlığının
+                                     üzerine gelince gösterilir (bkz. _initUrunListesiEtkilesim) -->
 
                                 <Button id="_IDGenButton"
                                     text="Panodan Aktar"
@@ -681,6 +810,8 @@
                                 />
                             </customData>
                             <cells>
+                                <!-- Yeni tasarım: ürün kategorisine ait müşteri notu, üzerine gelince
+                                     (tarayıcı tooltip'i yavaş olduğundan özel hover; bkz. _initUrunListesiEtkilesim) -->
                                 <Text
                                     text="{= parseFloat(${SiparisList>Matnr}) }"
                                     id="idMatnr"
@@ -820,34 +951,153 @@
                                 text="İletişim Bilgileri"
                             />
 
-                            <List
-                                id="_IDGenList2"
-                                items="{/IletisimSet}"
-                                mode="Delete"
-                                delete="onKisiSil"
+                            <!-- Yeni tasarım: tercih ikonu + favori (★, yeşil ikon).
+                                 Tek VBox: SimpleForm liste ile açıklamayı yan yana dizmesin -->
+                            <VBox
+                                id="_IDGenVBox_Iletisim"
+                                width="100%"
                             >
-                                <ObjectListItem
-                                    id="_IDObjectList2"
-                                    title="{Name}"
-                                    icon="sap-icon://call"
-                                    type="Active"
-                                    number="{Telefon}"
-                                    activeIcon="sap-icon://call"
-                                    press="onFavPress"
+                                <List
+                                    id="_IDGenList2"
+                                    items="{/IletisimSet}"
+                                    mode="Delete"
+                                    delete="onKisiSil"
+                                    updateFinished="onIletisimUpdateFinished"
+                                    noDataText="Kayıtlı kişi yok"
+                                    showSeparators="Inner"
                                 >
-                                    <ObjectAttribute
-                                        id="_IDGenObjectAttribute2"
-                                        text="{Email}"
-                                        visible="true"
-                                    />
-                                    <ObjectAttribute
-                                        id="_IDGenObjectAttribute1"
-                                        text="{Parnr}"
-                                        visible="false"
-                                    />
-                                </ObjectListItem>
-                            </List>
+                                    <CustomListItem
+                                        id="_IDObjectList2"
+                                        type="Active"
+                                        press="onFavPress"
+                                        class="telselKisi"
+                                    >
+                                        <customData>
+                                            <core:CustomData
+                                                key="fav"
+                                                value="{= ${Fav} === 'X' ? 'X' : '' }"
+                                                writeToDom="true"
+                                            />
+                                        </customData>
+                                        <HBox
+                                            id="_idHBoxKisi"
+                                            alignItems="Center"
+                                            class="sapUiTinyMarginTopBottom sapUiSmallMarginBegin"
+                                        >
+                                            <core:Icon
+                                                id="_idIconKisi"
+                                                src="{= ${Tercih} === 'M' ? 'sap-icon://email' : 'sap-icon://call' }"
+                                                size="1.5rem"
+                                                width="2rem"
+                                                class="telselKisiIkon sapUiSmallMarginEnd"
+                                            />
+                                            <VBox
+                                                id="_idVBoxKisi"
+                                                class="telselKisiMetin"
+                                            >
+                                                <Text
+                                                    id="_idTxtKisiAd"
+                                                    text="{= ${Name} + (${Fav} === 'X' ? ' ★' : '') }"
+                                                    class="telselKisiAd"
+                                                    wrapping="false"
+                                                />
+                                                <Text
+                                                    id="_idTxtKisiDeger"
+                                                    text="{= ${Tercih} === 'M' ? ${Email} : ${Telefon} }"
+                                                    tooltip="{= ${Tercih} === 'M' ? ${Email} : ${Telefon} }"
+                                                    wrapping="false"
+                                                    class="smallLabel2"
+                                                />
+                                                <Text
+                                                    id="_IDGenObjectAttribute2"
+                                                    text="{Email}"
+                                                    tooltip="{Email}"
+                                                    wrapping="false"
+                                                    class="smallLabel2"
+                                                    visible="{= ${Tercih} === 'B' &amp;&amp; !!${Email} }"
+                                                />
+                                            </VBox>
+                                        </HBox>
+                                    </CustomListItem>
+                                </List>
+                                <Text
+                                    id="_idTxtIletisimAciklama"
+                                    class="smallLabel sapUiTinyMarginTop"
+                                    text="Telefon ikonu: telefon tercihi · Zarf: mail tercihi · Yeşil ikon ve ★: favori (birincil muhatap)"
+                                />
+                            </VBox>
 
+                            <!-- Yeni tasarım: Müşteri Notları (not türü başına tek not). Tek VBox -->
+                            <core:Title
+                                id="_IDGenTitle_MusteriNot"
+                                text="Müşteri Notları"
+                            />
+                            <VBox
+                                id="_IDGenVBox_MusteriNot"
+                                width="100%"
+                            >
+                                <HBox
+                                    id="_idHBoxNotTuru"
+                                    alignItems="Center"
+                                >
+                                    <Label
+                                        id="_idLblNotTuru"
+                                        text="Not Türü:"
+                                        labelFor="_idSelNotTuru"
+                                        class="sapUiSmallMarginEnd"
+                                    />
+                                    <Select
+                                        id="_idSelNotTuru"
+                                        width="16rem"
+                                        selectedKey="{MusteriNot>/Turu}"
+                                        change="onNotTuruChange"
+                                        enabled="{selectionModel>/AgEnabled}"
+                                        items="{NotTuruList>/results}"
+                                    >
+                                        <core:Item
+                                            id="_idItemNotTuru"
+                                            key="{NotTuruList>key}"
+                                            text="{NotTuruList>text}"
+                                        />
+                                    </Select>
+                                </HBox>
+                                <TextArea
+                                    id="_idTxtMusteriNot"
+                                    value="{MusteriNot>/Taslak}"
+                                    valueLiveUpdate="true"
+                                    rows="5"
+                                    width="100%"
+                                    placeholder="Bu başlık için not giriniz.."
+                                    enabled="{selectionModel>/AgEnabled}"
+                                    class="sapUiTinyMarginTop"
+                                />
+                                <HBox
+                                    id="_idHBoxNotKaydet"
+                                    alignItems="Center"
+                                    justifyContent="SpaceBetween"
+                                    width="100%"
+                                >
+                                    <Text
+                                        id="_idTxtMusteriNotBilgi"
+                                        class="smallLabel2"
+                                        text="{parts: [{path: 'MusteriNot>/Taslak'}, {path: 'MusteriNot>/Turu'}, {path: 'MusteriNot>/Map'}], formatter: '.formatNotBilgi'}"
+                                    />
+                                    <Button
+                                        id="_idBtnMusteriNotKaydet"
+                                        text="Kaydet"
+                                        type="Emphasized"
+                                        press="onMusteriNotKaydet"
+                                        enabled="{selectionModel>/AgEnabled}"
+                                    />
+                                </HBox>
+                                <Text
+                                    id="_idTxtNotluBasliklar"
+                                    class="smallLabel2 sapUiTinyMarginTop"
+                                    text="{parts: [{path: 'MusteriNot>/Map'}, {path: 'NotTuruList>/results'}], formatter: '.formatNotluBasliklar'}"
+                                />
+                            </VBox>
+
+                            <!-- Yeni tasarım: Müşteri Muhatapları 3. sütuna taşındı -->
                             <core:Title
                                 id="_IDGenTitle5"
                                 text="Müşteri Muhatapları"
@@ -1075,53 +1325,6 @@
                                     </FlexBox>
                                 </CustomListItem>
                             </List>
-
-                            <core:Title
-                                id="_IDGenTitle4"
-                                text="Notlar"
-                            />
-                            <Label
-                                id="_IDGenLabel9"
-                                text="Görüşülen Kişi"
-                                labelFor="_idCBoxPerson"
-                            />
-                            <ComboBox
-                                id="_idCBoxPerson"
-                                enabled="{= ${selectionModel>/AgEnabled} }"
-                                items="{
-                            path: '/IletisimSet',
-                            sorter: { path: 'Parnr' }
-                        }"
-                            >
-                                <core:Item
-                                    id="_IDGenItem3"
-                                    key="{Parnr}"
-                                    text="{Name}"
-                                />
-                            </ComboBox>
-                            <Label id="idLbl1" />
-                            <TextArea
-                                id="_IDGenFeedInput1"
-                                value=""
-                                growing="true"
-                                width="100%"
-                                placeholder="Not giriniz.."
-                            />
-                            <Label id="idLbl3" />
-                            <Button
-                                id="idBtn1"
-                                text="Gönder"
-                                press="onSendNote"
-                                type="Accept"
-                                width="40%"
-                            />
-                            <Label id="idLbl4" />
-                            <Text
-                                class="smallLabel"
-                                id="idLbl2"
-                                visible="true"
-                                text="Müşterinin kanal ve operasyon yöneticilerine mail gönderilecektir."
-                            />
                         </f:content>
                     </f:SimpleForm>
                 </VBox>
@@ -1138,20 +1341,75 @@
                 <l:VerticalLayout
                     id="_IDGenVerticalLayout1"
                     class="sapUiContentPadding"
-                    width="auto"
+                    width="100%"
                 >
                     <l:content>
-                        <List
+                        <!-- Yeni tasarım: Tür / Ürün / Açıklama / Geçerlilik tablosu -->
+                        <Table
                             id="_IDGenList4"
                             items="{/NotSet}"
+                            noDataText="Veri yok"
+                            class="smallLabel2"
                         >
-                            <FeedListItem
-                                id="idStList"
-                                icon="sap-icon://marketing-campaign"
-                                text="{Description}"
-                                maxCharacters="2000"
-                            />
-                        </List>
+                            <columns>
+                                <Column
+                                    id="_idColKmpTur"
+                                    width="12%"
+                                >
+                                    <Text
+                                        id="_idTxtColKmpTur"
+                                        text="Tür"
+                                    />
+                                </Column>
+                                <Column
+                                    id="_idColKmpUrun"
+                                    width="30%"
+                                >
+                                    <Text
+                                        id="_idTxtColKmpUrun"
+                                        text="Ürün"
+                                    />
+                                </Column>
+                                <Column id="_idColKmpAciklama">
+                                    <Text
+                                        id="_idTxtColKmpAciklama"
+                                        text="Açıklama"
+                                    />
+                                </Column>
+                                <Column
+                                    id="_idColKmpGecerlilik"
+                                    width="16%"
+                                >
+                                    <Text
+                                        id="_idTxtColKmpGecerlilik"
+                                        text="Geçerlilik"
+                                    />
+                                </Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem id="idStList">
+                                    <cells>
+                                        <ObjectStatus
+                                            id="_idStsKmpTur"
+                                            text="{KampanyaTuruTxt}"
+                                            state="{= ${KampanyaTuru} === 'L' ? 'Information' : ${KampanyaTuru} === 'O' ? 'Warning' : 'Success' }"
+                                        />
+                                        <Text
+                                            id="_idTxtKmpUrun"
+                                            text="{path: 'Urunler', formatter: '.formatUrunler'}"
+                                        />
+                                        <Text
+                                            id="_idTxtKmpAciklama"
+                                            text="{Description}"
+                                        />
+                                        <Text
+                                            id="_idTxtKmpGecerlilik"
+                                            text="{parts: [{path: 'Datab'}, {path: 'Datbi'}], formatter: '.formatGecerlilik'}"
+                                        />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
                     </l:content>
                 </l:VerticalLayout>
             </Panel>
@@ -1720,7 +1978,7 @@
             <Toolbar id="_IDGenToolbar1">
                 <content>
                     <Button
-                        visible="{= !${selectionModel>/OPVisible} === true }"
+                        visible="false"
                         id="_IDGenButton6"
                         text="Ödeme Linki Gönder"
                         type="Accept"

@@ -7,8 +7,7 @@
     <Dialog
         title="Kişi Ekle"
         id="KisiDialog"
-        afterClose="onExit"
-        afterOpen="_onDialogAfterOpen"
+        afterClose="onKisiDialogAfterClose"
     >
         <f:SimpleForm
             id="_IDGenSimpleForm3"
@@ -74,6 +73,32 @@
                                 />
                             </rules>
                         </MaskInput>
+                    </InputListItem>
+                    <!-- Yeni tasarım: iletişim tercihi -->
+                    <InputListItem
+                        id="_IDGenInputListItemTercih"
+                        label="İletişim Tercihi"
+                    >
+                        <Select
+                            id="idKisiTercih"
+                            selectedKey="T"
+                        >
+                            <core:Item
+                                id="idKisiTercihT"
+                                key="T"
+                                text="Telefon"
+                            />
+                            <core:Item
+                                id="idKisiTercihM"
+                                key="M"
+                                text="Mail"
+                            />
+                            <core:Item
+                                id="idKisiTercihB"
+                                key="B"
+                                text="Mail ve Telefon"
+                            />
+                        </Select>
                     </InputListItem>
                     <Label id="_IDGenLabel" />
                     <InputListItem

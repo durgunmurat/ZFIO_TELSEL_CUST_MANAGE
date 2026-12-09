@@ -37,8 +37,73 @@
   border-left: 4px solid #5c9d43 !important;
 }
 
+/* Ürün listesi: miktar girilen (odaktaki) satır — tüm satır boyanır,
+   TPM yeşilinin ve hover renginin de üstüne yazar */
+.sapMListTblRow.telselAktifSatir,
+.sapMListTblRow.telselAktifSatir:hover,
+.sapMListTblRow.telselAktifSatir > td,
+.sapMListTblRow.telselAktifSatir:hover > td,
+.sapMListTblRow.telselAktifSatir[data-tpmprod="X"] > td,
+.sapMListTblRow.telselAktifSatir[data-tpmprod="X"]:hover > td {
+  background-color: #ffe58a !important;
+}
+.sapMListTblRow.telselAktifSatir > td {
+  border-top: 1px solid #e0a800 !important;
+  border-bottom: 1px solid #e0a800 !important;
+}
+.sapMListTblRow.telselAktifSatir > td:first-child {
+  border-left: 4px solid #e0a800 !important;
+}
+.sapMListTblRow.telselAktifSatir > td:last-child {
+  border-right: 1px solid #e0a800 !important;
+}
+.sapMListTblRow.telselAktifSatir .sapMText,
+.sapMListTblRow.telselAktifSatir .sapMLabel {
+  font-weight: bold;
+}
+
+/* Ürün listesi: müşteri notu hover kutusu (tarayıcı tooltip'inden hızlı) */
+.telselNotHover {
+  display: none;
+  position: fixed;
+  z-index: 100000;
+  max-width: 360px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  color: #32363a;
+  background: #fff;
+  border: 1px solid #c8c8c8;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
   /* .sapMListTbl .sapMText,.sapMListTbl .sapMLabel {
      font-size: 9px !important;
  }
     */
 
+
+/* Yeni tasarım: iletişim kartları */
+.telselKisiIkon {
+  color: #346187;
+  flex-shrink: 0;
+}
+.telselKisiMetin {
+  min-width: 0; /* uzun mail adresi kartı taşırmasın, ... ile kısalsın */
+  overflow: hidden;
+}
+.telselKisiAd {
+  font-weight: bold;
+}
+/* favori (birincil muhatap) kişinin ikonu yeşil */
+.telselKisi[data-fav="X"] .telselKisiIkon {
+  color: #2b7d2b !important;
+}
+
+/* Yeni tasarım: kaydedilmemiş değişiklik uyarısı */
+.telselUyari {
+  color: #b06500 !important;
+}
